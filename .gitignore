@@ -1,49 +1,24 @@
 # Dependencies
 node_modules/
-.pnp
-.pnp.js
-
-# Testing
-coverage/
-
-# Production
-build/
-dist/
-
-# Misc
-.DS_Store
-.env
-.npm
-*.log
-logs/
-*.pid
-*.pid.lock
-lib-cov
-pids
-*.seed
-*.pid
-.grunt
-bower_components
-.lock-wscript
-build/Release
-node_modules/
-jspm_packages/
-web_modules/
-
-# Python
 __pycache__/
-*.py[cod]
-*$py.class
-venv/
+*.pyc
+
+# Environment
+.env
+.venv
 env/
-ENV/
-.venv/
-catboost_info/
+venv/
 
-# Artifacts currently tracked but maybe ignoring future ones?
-# keeping model_artifacts mostly but ignoring temp logs
-model_artifacts/*.log
-
-# IDEs
+# IDE
 .vscode/
 .idea/
+
+# Logs and Temporary Files
+*.log
+*.tmp
+temp/
+coverage/
+
+# Build
+dist/
+build/
