@@ -2,45 +2,45 @@
 
 ![System Status](https://img.shields.io/badge/Status-Active-success) ![Node Version](https://img.shields.io/badge/Node-v16%2B-green) ![Python Version](https://img.shields.io/badge/Python-3.8%2B-blue) ![License](https://img.shields.io/badge/License-MIT-orange)
 
-## 🏥 Project Overview
+##  Project Overview
 
 The **Healthcare Cost Prediction System** is a production-ready, full-stack Artificial Intelligence application designed to estimate future medical expenses with high accuracy, transparency, and honesty. 
 
 In an industry where "black box" algorithms often dictate pricing without explanation, this system stands out by prioritizing **Explainable AI (XAI)** and **Uncertainty Quantification**. It doesn't just give you a number; it tells you *why* that number was predicted, *how sure* the model is, and *what* you can do to lower it.
 
-### 🌟 Why This Matters?
+###  Why This Matters?
 *   **For Patients:** Plan finances better and understand how lifestyle choices impact wallet.
 *   **For Insurers:** Assess risk with granular confidence intervals.
 *   **For Providers:** Increase trust by transparently verifying cost estimates.
 
 ---
 
-## ✨ Key Features
+##  Key Features
 
-### 1. 🧠 Advanced AI Prediction (CatBoost)
+### 1. Advanced AI Prediction (CatBoost)
 *   **Algorithm:** Uses **CatBoost Regressor**, a state-of-the-art Gradient Boosting algorithm known for handling categorical data (Smoker, Region) exceptionally well.
 *   **Log-Space Optimization:** The model trains on log-transformed targets ($log(y)$) to effectively handle the right-skewed nature of healthcare costs (where a few expensive treatments drive up distinct averages).
 
-### 2. 📊 Cohort-Aware Uncertainty Quantification
+### 2. Cohort-Aware Uncertainty Quantification
 *   **Beyond Point Estimates:** Most models only output a mean. Our system provides a full probability distribution.
 *   **Dynamic Confidence Intervals:**
     *   **Low Risk (Healthy):** Narrow range (e.g., $4,000 - $5,000).
     *   **High Risk (Smoker/Obese):** Wide range (e.g., $20,000 - $45,000) reflecting true volatility.
 *   **Methodology:** Identified risk cohorts (Age × BMI × Smoker) and applied **Residual Bucketing** to calculate P10 and P90 error bounds specific to each group.
 
-### 3. 🔍 Explainable AI (XAI)
+### 3.  Explainable AI (XAI)
 *   **SHAP (SHapley Additive exPlanations):** Breaks down the final prediction into dollar amounts.
     *   *Example:* "Being a smoker added +$12,000 to your estimate."
 *   **LIME (Local Interpretable Model-agnostic Explanations):** providing simple, logic-based rules for the prediction.
 
-### 4. 🧪 Interactive "What-If" Simulator
+### 4.  Interactive "What-If" Simulator
 *   **Counterfactual Analysis:** A powerful tool enabling users to simulate health changes.
 *   **Instant Feedback:**
     *   "What if I quit smoking?" → **Save $23,400/year**.
     *   "What if I reduce my BMI to 24?" → **Save $5,200/year**.
 *   **Goal Setting:** Encourages preventative healthcare through financial incentives.
 
-### 5. 🛡️ Enterprise-Grade Admin Portal
+### 5.  Enterprise-Grade Admin Portal
 *   **Role-Based Access Control (RBAC):** Secure admin login and protected routes.
 *   **Real-Time Analytics Dashboard**:
     *   **Bias Monitoring**: Automatically detects if the model is underpredicting for specific ages, genders, or BMI groups.
@@ -49,7 +49,7 @@ In an industry where "black box" algorithms often dictate pricing without explan
 
 ---
 
-## 🛠️ System Architecture
+##  System Architecture
 
 ### High-Level Design
 The system follows a microservices-inspired architecture:
@@ -82,7 +82,7 @@ graph TD
 
 ---
 
-## 🚀 Installation & Setup
+##  Installation & Setup
 
 ### Prerequisites
 *   **Node.js** (v16.14.0 or higher)
@@ -134,7 +134,7 @@ Open your browser and navigate to `http://localhost:5173`.
 
 ---
 
-## � API Documentation
+##  API Documentation
 
 ### Authentication
 *   `POST /auth/register`: Create a new user account.
@@ -157,29 +157,11 @@ Open your browser and navigate to `http://localhost:5173`.
 
 ---
 
-## � Future Roadmap
+##  Future Roadmap
 
 ### Short Term (Q1 2026)
 - [ ] **Automated Retraining Pipeline:** specific cron jobs to retrain the model nightly using exported feedback data.
 - [ ] **PDF Report Generation:** Generate signed, downloadable PDF estimates for insurance pre-approval.
 
-### Long Term (2026+)
-- [ ] **EHR Integration:** Connect with FHIR-compliant Electronic Health Records to auto-populate patient history.
-- [ ] **Provider Matching:** Suggest top-rated hospitals within the predicted budget range.
-- [ ] **Mobile App:** Native iOS/Android application using React Native.
-
 ---
 
-## 🤝 Contributing
-Contributions are welcome! Please fork the repository and submit a Pull Request.
-1.  Fork the Project
-2.  Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3.  Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4.  Push to the Branch (`git push origin feature/AmazingFeature`)
-5.  Open a Pull Request
-
-## 📄 License
-Distributed under the MIT License. See `LICENSE` for more information.
-
----
-**Created by [Your Name/Team]**
