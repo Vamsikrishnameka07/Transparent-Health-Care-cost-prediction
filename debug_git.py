@@ -47,4 +47,15 @@ try:
 except Exception as e:
     print(e)
 
+# 4. Check Tracked Files
+print("\n--- Tracked Files Count ---")
+try:
+    files = subprocess.check_output("git ls-files", shell=True).decode().splitlines()
+    print(f"Total tracked files: {len(files)}")
+    if len(files) < 10:
+        print("ALERT: Very few files tracked. Listing them:")
+        print("\n".join(files))
+except Exception as e:
+    print(e)
+    
 print("=== END DEBUG ===")
