@@ -1,0 +1,122 @@
+Starting Verification...
+Running Low Risk Case...
+Executing: C:\Users\yeshw\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\python.exe server/serve_model.py
+Return Code: 0
+STDERR: Main model loaded in 0.02s
+Bucketed residuals loaded in 0.00s
+SHAP explainer loaded in 2.15s
+LIME explainer loaded in 0.01s
+Total model loading time: 2.97s
+
+{
+  "prediction": 2894.21,
+  "expected_cost": 2894.21,
+  "model": "catboost_log",
+  "model_version": "catboost_log_v2",
+  "range_80": [
+    2049.54,
+    5513.25
+  ],
+  "range_95": [
+    2049.54,
+    12394.58
+  ],
+  "uncertainty_level": "moderate",
+  "uncertainty_interpretation": "Moderate uncertainty. Some variability in potential costs.",
+  "debug_bucket": "no_normal_18-25",
+  "shap_money": [
+    {
+      "label": "Base Medical Cost",
+      "amount": 8982.51
+    },
+    {
+      "label": "Age & Maturity",
+      "amount": -3823.48
+    },
+    {
+      "label": "Smoking Status",
+      "amount": -2011.14
+    },
+    {
+      "label": "Family Size",
+      "amount": -878.67
+    },
+    {
+      "label": "Location",
+      "amount": 308.51
+    },
+    {
+      "label": "Demographics",
+      "amount": 288.34
+    },
+    {
+      "label": "BMI & Health Status",
+      "amount": 28.13
+    }
+  ],
+  "shap_text": "In general, healthcare costs are most influenced by your Age & Maturity. This plays a major role in your cost calculation.",
+  "lime_text": "For you specifically, your Body Mass Index (BMI) is the most significant local factor influencing this prediction."
+}
+Low Risk - Pred: 2894.21, Range80: [2049.54, 5513.25], Width: 3463.71, Ratio: 1.20, Level: moderate
+SUCCESS: Low risk has moderate uncertainty (acceptable per data variance).
+
+Running High Risk Case...
+Executing: C:\Users\yeshw\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\python.exe server/serve_model.py
+Return Code: 0
+STDERR: Main model loaded in 0.00s
+Bucketed residuals loaded in 0.00s
+SHAP explainer loaded in 1.00s
+LIME explainer loaded in 0.00s
+Total model loading time: 1.45s
+
+{
+  "prediction": 45531.56,
+  "expected_cost": 45531.56,
+  "model": "catboost_log",
+  "model_version": "catboost_log_v2",
+  "range_80": [
+    43855.64,
+    45986.88
+  ],
+  "range_95": [
+    43855.64,
+    46442.19
+  ],
+  "uncertainty_level": "low",
+  "uncertainty_interpretation": "High confidence (Low Variance). Predictable cost profile.",
+  "debug_bucket": "yes_obese_50+",
+  "shap_money": [
+    {
+      "label": "Base Medical Cost",
+      "amount": 8982.51
+    },
+    {
+      "label": "Smoking Status",
+      "amount": 28077.35
+    },
+    {
+      "label": "Age & Maturity",
+      "amount": 7854.6
+    },
+    {
+      "label": "BMI & Health Status",
+      "amount": 1843.54
+    },
+    {
+      "label": "Family Size",
+      "amount": -945.06
+    },
+    {
+      "label": "Demographics",
+      "amount": -289.59
+    },
+    {
+      "label": "Location",
+      "amount": 8.22
+    }
+  ],
+  "shap_text": "In general, healthcare costs are most influenced by your Smoking Status. This plays a major role in your cost calculation.",
+  "lime_text": "Because you are a smoker, this is the single most dominant factor driving your costs higher, potentially increasing them by 3x-4x compared to non-smokers."
+}
+High Risk - Pred: 45531.56, Range80: [43855.64, 45986.88], Width: 2131.24, Ratio: 0.05, Level: low
+SUCCESS: Monotonicity preserved.
