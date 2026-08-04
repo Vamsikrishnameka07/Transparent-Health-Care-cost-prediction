@@ -56,24 +56,23 @@ The system follows a microservices-inspired architecture:
 
 ```mermaid
 graph TD
-    User[Clients (Browser)] -->|HTTP/JSON| FE[React + Vite Frontend]
-    FE -->|REST API| BE[Node.js + Express Backend]
-    
+    User["Clients (Browser)"] -->|HTTP/JSON| FE["React + Vite Frontend"]
+    FE -->|REST API| BE["Node.js + Express Backend"]
+
     subgraph "Application Server"
         BE -->|Auth & Data| DB[(MongoDB)]
-        BE -->|Spawn Process| Py[Python Inference Engine]
+        BE -->|Spawn Process| Py["Python Inference Engine"]
     end
-    
+
     subgraph "ML Core"
-        Py -->|Load| Model[CatBoost .cbm]
-        Py -->|Load| Scalers[Joblib Artifacts]
-        Py -->|Compute| SHAP[SHAP Explainer]
+        Py -->|Load| Model["CatBoost (.cbm)"]
+        Py -->|Load| Scalers["Joblib Artifacts"]
+        Py -->|Compute| SHAP["SHAP Explainer"]
     end
-    
+
     Py -->|Prediction + Uncertainty| BE
     BE -->|Response| FE
 ```
-
 ### Technology Stack
 *   **Frontend:** React 18, TailwindCSS, Chart.js, Framer Motion.
 *   **Backend:** Node.js, Express, Mongoose (MongoDB ODM), JSON Web Tokens (JWT).
@@ -154,14 +153,6 @@ Open your browser and navigate to `http://localhost:5173`.
 *   `GET /analytics/errors`: Get aggregated error metrics (MAE, MAPE).
 *   `GET /analytics/bias`: Get bias reports grouped by demographic.
 *   `GET /export/training-data`: Download feedback data as CSV.
-
----
-
-##  Future Roadmap
-
-### Short Term (Q1 2026)
-- [ ] **Automated Retraining Pipeline:** specific cron jobs to retrain the model nightly using exported feedback data.
-- [ ] **PDF Report Generation:** Generate signed, downloadable PDF estimates for insurance pre-approval.
 
 ---
 
