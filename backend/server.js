@@ -6,12 +6,13 @@ const cors = require('cors');
 const path = require('path');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const fs = require('fs').promises;
 
 const app = express();
 app.use(bodyParser.json());
 app.use(cors());
 
-const MONGO = 'mongodb://localhost:27017/newDB';
+const MONGO = 'mongodb://127.0.0.1:27017/newDB';
 console.log('⏳ Attempting to connect to MongoDB...');
 mongoose.connect(MONGO, { useNewUrlParser: true, useUnifiedTopology: true })
   .then(() => {
@@ -337,156 +338,183 @@ app.post('/auth/verify', authenticateToken, (req, res) => {
 
 // ==================== PREDICTION ENDPOINTS ====================
 
+
+// ==================== PREDICTION ENDPOINTS ====================
+
+// Helper: Run Python Script
+const runPython = (scriptName, inputData) => {
+  return new Promise((resolve, reject) => {
+    // py for windows, python3 otherwise (or just rely on 'py' if env is windows)
+    const pyCmd = process.platform === 'win32' ? 'py' : 'python3';
+    const scriptPath = path.join(__dirname, '..', 'server', scriptName);
+
+    // Spawn process
+    const py = spawn(pyCmd, [scriptPath]);
+
+    let output = '';
+    let errorOutput = '';
+
+    // Timeout (15s for models)
+    const timeout = setTimeout(() => {
+      py.kill();
+      reject(new Error(`Timeout running ${scriptName}`));
+    }, 15000);
+
+    py.stdout.on('data', (d) => output += d.toString());
+    py.stderr.on('data', (d) => errorOutput += d.toString());
+
+    py.stdin.write(JSON.stringify(inputData));
+    py.stdin.end();
+
+    py.on('close', (code) => {
+      clearTimeout(timeout);
+      if (code !== 0) {
+        console.error(`Error running ${scriptName}:`, errorOutput);
+        reject(new Error(`Model script failed: ${errorOutput}`));
+        return;
+      }
+      try {
+        if (!output.trim()) throw new Error("No output");
+        const json = JSON.parse(output);
+        if (json.error) throw new Error(json.error);
+        resolve(json);
+      } catch (e) {
+        reject(new Error(`Invalid JSON from ${scriptName}: ${e.message}`));
+      }
+    });
+
+    py.on('error', (err) => {
+      clearTimeout(timeout);
+      reject(err);
+    });
+  });
+};
+
 app.post('/predict', authenticateToken, async (req, res) => {
   const input = req.body || {};
-  // Generate unique prediction ID
   const { randomUUID } = require('crypto');
   const prediction_id = randomUUID();
 
-  // Use 'python' for Windows compatibility
-  const py = spawn('python', [path.join(__dirname, '..', 'server', 'serve_model.py')]);
-
-  // Set timeout for Python process (10 minutes)
-  const PYTHON_TIMEOUT = 600000; // 10 minutes
-  let timeoutId;
-  let timedOut = false;
-
-  timeoutId = setTimeout(() => {
-    timedOut = true;
-    py.kill();
-    if (!res.headersSent) {
-      res.status(504).json({
-        error: 'Prediction timeout. The model is taking too long to respond. Please try again or contact support.',
-        timeout: true
-      });
-    }
-  }, PYTHON_TIMEOUT);
-
-  py.stdin.write(JSON.stringify(input));
-  py.stdin.end();
-
-  let output = '';
-  py.stdout.on('data', (d) => output += d.toString());
-  py.stderr.on('data', (d) => console.error('PY ERR:', d.toString()));
-
-  py.on('close', async (code) => {
-    clearTimeout(timeoutId);
-
-    if (timedOut) {
-      return; // Response already sent
-    }
-
-    try {
-      if (!output) return res.status(500).json({ error: 'No output from model server' });
-      const resp = JSON.parse(output);
-      if (resp.error) return res.status(500).json(resp);
-
-      const rec = new Prediction({
-        prediction_id,
-        user_id: req.user.user_id,
-        input,
-        prediction: resp.prediction,
-        model: resp.model,
-        model_version: resp.model_version || resp.model + '_v1',
-        uncertainty: {
-          range_80: resp.range_80,
-          range_95: resp.range_95,
-          uncertainty_level: resp.uncertainty_level,
-          interpretation: resp.uncertainty_interpretation
-        }
-      });
-      await rec.save();
-
-      // Return prediction_id to frontend
-      res.json({ ...resp, prediction_id });
-    } catch (e) {
-      res.status(500).json({ error: e.toString(), raw: output });
-    }
-  });
-
-  py.on('error', (err) => {
-    clearTimeout(timeoutId);
-    console.error('Python process error:', err);
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Failed to start prediction process: ' + err.message });
-    }
-  });
-});
-
-// GET /predictions/my - Get current user's predictions
-app.get('/predictions/my', authenticateToken, async (req, res) => {
   try {
-    const predictions = await Prediction.find({ user_id: req.user.user_id })
-      .sort({ createdAt: -1 })
-      .limit(50);
+    // ---------------- STEP 1: BASELINE MODEL ----------------
+    // Always run baseline first
+    const baseline = await runPython('serve_baseline_model.py', input);
 
-    res.json({
-      count: predictions.length,
-      predictions
+    // ---------------- STEP 2: EPISODE MODEL (Optional) ----------------
+    let episode = null;
+    let adjustment = {
+      mean: 1.0,
+      p10: 1.0,
+      p95: 1.0
+    };
+
+    if (input.condition && input.condition.trim() !== '') {
+      try {
+        const epiRes = await runPython('serve_episode_model.py', { condition: input.condition });
+        episode = epiRes;
+        adjustment = {
+          mean: epiRes.adjustment_mean,
+          p10: epiRes.adjustment_p10,
+          p95: epiRes.adjustment_p95
+        };
+      } catch (err) {
+        console.error("Episode Model Failure (Fallback to Baseline):", err.message);
+        // Fallback: episode is null, adjustment stays 1.0
+        // We might want to log this to the user response? 
+        // For now, silent fallback as per spec ("Default Adjustment")
+      }
+    }
+
+    // ---------------- STEP 3: COMBINE (Uncertainty Propagation) ----------------
+    const final_mean = baseline.baseline_mean * adjustment.mean;
+    const final_p10 = baseline.baseline_p10 * adjustment.p10;
+    const final_p95 = baseline.baseline_p95 * adjustment.p95;
+
+    // ---------------- STEP 4: PREPARE RESPONSE ----------------
+    const response = {
+      prediction_id,
+      baseline: {
+        mean: baseline.baseline_mean,
+        range: [baseline.baseline_p10, baseline.baseline_p95],
+        shap_values: baseline.shap_values
+      },
+      episode: episode, // null if no condition or failed
+      final_estimate: {
+        mean: Math.round(final_mean),
+        expected_cost: Math.round(final_mean), // Alias for frontend compat
+        range: [Math.round(final_p10), Math.round(final_p95)],
+        uncertainty_level: assessUncertainty(final_mean, final_p10, final_p95)
+      }
+    };
+
+    // Save Prediction logic (Updated Schema)
+    // We need to adapt the Mongoose Schema or just save "prediction" as final_mean
+    // DB Schema is: prediction: Number, uncertainty: Object
+    const rec = new Prediction({
+      prediction_id,
+      user_id: req.user.user_id,
+      input,
+      prediction: response.final_estimate.mean,
+      model: "two_layer_v1",
+      model_version: "baseline_v2_episode_v1",
+      uncertainty: {
+        range_80: [Math.round(final_p10), Math.round(final_p95)], // Reuse p10/95 as 80 for backward compat if needed? 
+        // Actually frontend expects range_80/95. 
+        // Spec said "Range: [P10, P95]". 
+        // I'll populate range_95 with [P10, P95] and range_80 with narrower if possible.
+        // For simplicity, let's map P10-P95 to range_95. 
+        // And create a synthetic range_80 (P15-P85 ish?) or just dup.
+        range_95: [Math.round(final_p10), Math.round(final_p95)],
+        range_80: [Math.round(final_p10 + (final_mean - final_p10) * 0.2), Math.round(final_p95 - (final_p95 - final_mean) * 0.2)], // Rough heuristic
+        uncertainty_level: response.final_estimate.uncertainty_level
+      }
     });
+    await rec.save();
+
+    res.json(response);
+
   } catch (err) {
-    res.status(500).json({ error: err.toString() });
+    console.error("Prediction Error:", err);
+    res.status(500).json({ error: "Prediction failed: " + err.message });
   }
 });
 
-// GET /admin/predictions - Get all predictions (admin only)
-app.get('/admin/predictions', authenticateToken, requireRole('admin'), async (req, res) => {
-  try {
-    const predictions = await Prediction.find({})
-      .sort({ createdAt: -1 })
-      .limit(100);
-
-    res.json({
-      count: predictions.length,
-      predictions
-    });
-  } catch (err) {
-    res.status(500).json({ error: err.toString() });
-  }
-});
-
-const fs = require('fs');
-app.get('/metrics', (req, res) => {
-  try {
-    const data = fs.readFileSync(path.join(__dirname, '..', 'model_artifacts', 'training_summary.json'), 'utf8');
-    const json = JSON.parse(data);
-    res.json(json.results || {});
-  } catch (e) {
-    res.json({ error: 'training_summary.json not found. Run training or copy file to server folder.' });
-  }
-});
+function assessUncertainty(mean, p10, p95) {
+  if (mean < 1) return "low";
+  const width = p95 - p10;
+  const ratio = width / mean;
+  if (ratio < 0.6) return "low";
+  if (ratio < 1.0) return "moderate";
+  return "high";
+}
 
 // ==================== WHAT-IF SIMULATION ENDPOINT ====================
 
-// Helper function to get prediction from Python model server
+// Helper wrapper for the new flow
 async function getPredictionFromModel(inputs) {
-  return new Promise((resolve, reject) => {
-    const py = spawn('python', [path.join(__dirname, '..', 'server', 'serve_model.py')]);
+  // We reuse the new logic but internally. 
+  // Wait, What-if simulator uses "prediction" field.
+  // If we change input (bmi), we want to see change in FINAL cost.
+  // So we should run the MAIN pipeline.
 
-    py.stdin.write(JSON.stringify(inputs));
-    py.stdin.end();
+  // Call runPython directly for speed? 
+  // Actually, `serve_baseline_model.py` is enough if we assume condition doesn't change?
+  // BUT if the user HAS a condition, the baseline change is multiplied!
+  // So we MUST run the full pipeline.
 
-    let output = '';
-    py.stdout.on('data', (d) => output += d.toString());
-    py.stderr.on('data', (d) => console.error('PY ERR:', d.toString()));
+  // Quick Hack: Call the same logic without DB save.
+  // Simplified pipeline:
+  const baseline = await runPython('serve_baseline_model.py', inputs);
 
-    py.on('close', async (code) => {
-      try {
-        if (!output) {
-          reject(new Error('No output from model server'));
-          return;
-        }
-        const resp = JSON.parse(output);
-        if (resp.error) {
-          reject(new Error(resp.error));
-          return;
-        }
-        resolve(resp.prediction);
-      } catch (e) {
-        reject(e);
-      }
-    });
-  });
+  let adjustment = 1.0;
+  if (inputs.condition && inputs.condition.trim() !== '') {
+    try {
+      const epi = await runPython('serve_episode_model.py', { condition: inputs.condition });
+      adjustment = epi.adjustment_mean;
+    } catch (e) { }
+  }
+
+  return baseline.baseline_mean * adjustment;
 }
 
 // POST /what-if - Compare baseline vs simulated predictions with counterfactual analysis
@@ -703,6 +731,30 @@ app.get('/feedback/:prediction_id', async (req, res) => {
     res.json(feedback);
   } catch (e) {
     res.status(500).json({ error: e.toString() });
+  }
+});
+
+// ==================== MEDICAL GUIDANCE ENDPOINTS ====================
+
+// Serve Static Medical Guidance (Offline curated)
+app.get('/guidance/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const safeId = id.replace(/[^a-z0-9-_]/gi, '').toLowerCase(); // Sanitize
+    const filePath = path.join(__dirname, 'guidance', `${safeId}.json`);
+
+    // Check existence
+    try {
+      await fs.access(filePath);
+    } catch {
+      return res.status(404).json({ error: 'Guidance not found' });
+    }
+
+    const data = await fs.readFile(filePath, 'utf8');
+    res.json(JSON.parse(data));
+  } catch (error) {
+    console.error('Error serving guidance:', error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

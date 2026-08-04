@@ -91,13 +91,16 @@ export default function WhatIfSimulator({ baselineInputs, baselinePrediction, on
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Left Column: Controls */}
                 <div className="space-y-6">
-                    <div className="bg-white p-5 rounded-lg shadow-sm">
-                        <h4 className="font-semibold text-gray-800 mb-4">Adjustable Factors</h4>
+                    {/* Group 1: Actionable Lifestyle Changes */}
+                    <div className="bg-white p-5 rounded-lg shadow-sm border-l-4 border-teal-500">
+                        <h4 className="font-bold text-teal-800 mb-4 flex items-center gap-2">
+                            <span>✨</span> Actionable Lifestyle Changes
+                        </h4>
 
                         {/* BMI Slider */}
                         <div className="mb-6">
                             <div className="flex justify-between items-center mb-2">
-                                <label className="text-sm font-medium text-gray-700">BMI</label>
+                                <label className="text-sm font-medium text-gray-700">Target BMI</label>
                                 <span className="text-lg font-bold text-teal-600">{modifiedInputs.bmi}</span>
                             </div>
                             <input
@@ -117,7 +120,7 @@ export default function WhatIfSimulator({ baselineInputs, baselinePrediction, on
                         </div>
 
                         {/* Smoker Toggle */}
-                        <div className="mb-6">
+                        <div>
                             <label className="text-sm font-medium text-gray-700 mb-3 block">Smoker Status</label>
                             <div className="flex gap-3">
                                 <button
@@ -144,47 +147,41 @@ export default function WhatIfSimulator({ baselineInputs, baselinePrediction, on
                                 </button>
                             </div>
                         </div>
-
-                        {/* Children Stepper */}
-                        <div className="mb-6">
-                            <label className="text-sm font-medium text-gray-700 mb-3 block">Number of Children</label>
-                            <div className="flex items-center gap-4">
-                                <button
-                                    onClick={() => handleChange('children', Math.max(0, modifiedInputs.children - 1))}
-                                    className="w-12 h-12 bg-gray-200 hover:bg-gray-300 rounded-lg font-bold text-xl"
-                                    disabled={modifiedInputs.children === 0}
-                                >
-                                    −
-                                </button>
-                                <div className="flex-1 text-center">
-                                    <span className="text-3xl font-bold text-gray-800">{modifiedInputs.children}</span>
-                                </div>
-                                <button
-                                    onClick={() => handleChange('children', Math.min(10, modifiedInputs.children + 1))}
-                                    className="w-12 h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold text-xl"
-                                    disabled={modifiedInputs.children === 10}
-                                >
-                                    +
-                                </button>
-                            </div>
-                        </div>
                     </div>
 
-                    {/* Read-Only Factors */}
-                    <div className="bg-gray-50 p-5 rounded-lg border border-gray-200">
-                        <h4 className="font-semibold text-gray-700 mb-3 text-sm">Read-Only Factors</h4>
-                        <div className="grid grid-cols-3 gap-3 text-center">
-                            <div>
-                                <div className="text-xs text-gray-500">Age</div>
-                                <div className="text-lg font-semibold text-gray-700">{baselineInputs.age}</div>
+                    {/* Group 2: Contextual Factors (Non-Modifiable) */}
+                    <div className="bg-slate-50 p-5 rounded-lg border border-slate-200 opacity-90">
+                        <h4 className="font-semibold text-slate-600 mb-4 text-sm uppercase tracking-wide flex items-center gap-2">
+                            <span>🔒</span> Contextual Factors (Sensitivity Only)
+                        </h4>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            {/* Children (Moved here, Read-Only) */}
+                            <div className="col-span-2 bg-white p-3 rounded border border-slate-200 relative group">
+                                <label className="text-xs font-bold text-slate-500 block mb-1">Number of Children</label>
+                                <div className="text-lg font-bold text-slate-700">{baselineInputs.children}</div>
+
+                                <div className="mt-1 text-[10px] text-amber-600 bg-amber-50 p-1.5 rounded border border-amber-100 flex gap-1.5 items-start">
+                                    <span className="mt-0.5">ℹ️</span>
+                                    <span>
+                                        This factor influences cost but cannot be changed as a real-world intervention.
+                                        Shown for sensitivity understanding only.
+                                    </span>
+                                </div>
                             </div>
-                            <div>
-                                <div className="text-xs text-gray-500">Sex</div>
-                                <div className="text-lg font-semibold text-gray-700 capitalize">{baselineInputs.sex}</div>
+
+                            {/* Standard Read-Only Fields */}
+                            <div className="bg-slate-100 p-2 rounded">
+                                <div className="text-xs text-slate-500">Age</div>
+                                <div className="font-semibold text-slate-700">{baselineInputs.age}</div>
                             </div>
-                            <div>
-                                <div className="text-xs text-gray-500">Region</div>
-                                <div className="text-lg font-semibold text-gray-700 capitalize">{baselineInputs.region}</div>
+                            <div className="bg-slate-100 p-2 rounded">
+                                <div className="text-xs text-slate-500">Sex</div>
+                                <div className="font-semibold text-slate-700 capitalize">{baselineInputs.sex}</div>
+                            </div>
+                            <div className="col-span-2 bg-slate-100 p-2 rounded">
+                                <div className="text-xs text-slate-500">Region</div>
+                                <div className="font-semibold text-slate-700 capitalize">{baselineInputs.region}</div>
                             </div>
                         </div>
                     </div>

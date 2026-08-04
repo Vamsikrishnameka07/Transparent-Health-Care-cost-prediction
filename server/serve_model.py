@@ -9,7 +9,7 @@ import time
 os.environ["PYTHONWARNINGS"] = "ignore"
 
 # ---------------- PATHS ----------------
-BASE = r"C:\Users\yeshw\OneDrive\Desktop\healthcare_app_v2\server"
+BASE = os.path.dirname(os.path.abspath(__file__))
 ARTIFACTS_DIR = os.path.join(os.path.dirname(BASE), "model_artifacts")
 
 MODEL_PATH = os.path.join(ARTIFACTS_DIR, "catboost_model.cbm")
